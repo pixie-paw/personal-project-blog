@@ -1,0 +1,109 @@
+---
+import Base from '../../layouts/Base.astro';
+import EntryTable from '../../components/EntryTable.astro';
+import { phases, kinds } from '../../data/phases';
+import { outcomes } from '../../data/outcomes';
+import { getEntries } from '../../lib';
+
+const entries = await getEntries();
+---
+<Base title="Log" description="Every process entry, searchable and filterable by phase, kind and learning outcome.">
+  <section class="wrap head">
+    <div class="grid">
+      <h1 class="h1 span-6">Log</h1>
+      <p class="span-6 lead muted">Every entry in chronological order. Search, or filter by phase, kind or learning outcome. Filters are kept in the URL, so a filtered view can be shared.</p>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <hr class="rule" />
+    <form class="grid filters" role="search" onsubmit="return false">
+      <div class="span-4 field">
+        <label class="label muted" for="search">Search</label>
+        <input id="search" class="input" type="search" placeholder="Type to search… (press /)" autocomplete="off" />
+      </div>
+      <div class="span-4 field">
+        <label class="label muted" for="outcome">Learning outcome</label>
+        <select id="outcome" class="select">
+          <option value="">All outcomes</option>
+          {outcomes.map((o) => <option value={o.code}>{o.code} — {o.group}</option>)}
+        </select>
+      </div>
+      <div class="span-4 field">
+        <label class="label muted" for="kind">Kind</label>
+        <select id="kind" class="select">
+          <option value="">All kinds</option>
+          {kinds.map((k) => <option value={k}>{k}</option>)}
+        </select>
+      </div>
+      <div class="span-12 field">
+        <span class="label muted" id="phase-l">Phase</span>
+        <div class="chips" role="group" aria-labelledby="phase-l">
+          <button type="button" class="chip" data-phase="" aria-pressed="true">All</button>
+          {phases.map((p) => <button type="button" class="chip" data-phase={p.id} aria-pressed="false">{p.n} {p.label}</button>)}
+        </div>
+      </div>
+    </form>
+    <div class="section-head"><p class="label" aria-live="polite"><span id="count">{entries.length}</span> of {entries.length} entries</p><button type="button" class="label reset" id="reset">Clear filters ×</button></div>
+    <EntryTable entries={entries} filterable />
+  </section>
+  <div class="section"></div>
+</Base>
+
+<style>
+  .head { padding: clamp(32px, 5vw, 64px) var(--margin) 32px; }
+  .head .lead { align-self: end; }
+  .filters { padding: 20px 0 8px; row-gap: 20px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .reset { background: none; border: 0; cursor: pointer; color: var(--ink); padding: 0; }
+  .reset:hover { color: var(--signal); }
+</style>
+
+<script>
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
+  const search = $<HTMLInputElement>('#search');
+  const outcome = $<HTMLSelectElement>('#outcome');
+  const kind = $<HTMLSelectElement>('#kind');
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr.row')];
+  const empty = $<HTMLElement>('.empty');
+  let phase = '';
+
+  const params = new URLSearchParams(location.search);
+  search.value = params.get('q') ?? '';
+  outcome.value = params.get('outcome') ?? '';
+  kind.value = params.get('kind') ?? '';
+  phase = params.get('phase') ?? '';
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let n = 0;
+    for (const r of rows) {
+      const ok =
+        (!phase || r.dataset.phase === phase) &&
+        (!kind.value || r.dataset.kind === kind.value) &&
+        (!outcome.value || r.dataset.outcomes!.split(' ').includes(outcome.value)) &&
+        (!q || q.split(/\s+/).every((w) => r.dataset.text!.includes(w)));
+      r.hidden = !ok;
+      if (ok) n++;
+    }
+    $('#count').textContent = String(n);
+    empty.hidden = n > 0;
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.phase === phase)));
+    const p = new URLSearchParams();
+    if (q) p.set('q', search.value.trim());
+    if (phase) p.set('phase', phase);
+    if (outcome.value) p.set('outcome', outcome.value);
+    if (kind.value) p.set('kind', kind.value);
+    history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+  }
+
+  search.addEventListener('input', apply);
+  outcome.addEventListener('change', apply);
+  kind.addEventListener('change', apply);
+  chips.forEach((c) => c.addEventListener('click', () => { phase = c.dataset.phase!; apply(); }));
+  $('#reset').addEventListener('click', () => { search.value = ''; outcome.value = ''; kind.value = ''; phase = ''; apply(); });
+  if (location.hash === '#search') search.focus();
+  apply();
+</script>

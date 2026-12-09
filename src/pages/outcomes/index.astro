@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import { outcomes, slugOf } from '../../data/outcomes';
+import { getEntries, url } from '../../lib';
+
+const entries = await getEntries();
+const count = (code: string) => entries.filter((e) => e.data.outcomes.includes(code as any)).length;
+---
+<Base title="Learning outcomes" description="The module's learning outcomes, each linked to the entries that show evidence for it.">
+  <section class="wrap head">
+    <div class="grid">
+      <h1 class="h1 span-6">Learning<br />outcomes</h1>
+      <p class="span-6 lead muted">What this module asks me to show, and where in the log to find the evidence. Each outcome links to the entries tagged with it.</p>
+    </div>
+  </section>
+  <section class="wrap">
+    <hr class="rule" />
+    <ol class="list">
+      {outcomes.map((o, i) => (
+        <li>
+          <a class="grid item" href={url(`outcomes/${slugOf(o.code)}/`)}>
+            <span class="span-3 code"><span class="label muted">{String(i + 1).padStart(2, '0')} · {o.group}</span><span class="h2">{o.code}</span></span>
+            <span class="span-7 text">{o.text}</span>
+            <span class="span-2 n"><span class="big">{count(o.code)}</span><span class="label muted">entries →</span></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+  <div class="section"></div>
+</Base>
+
+<style>
+  .head { padding: clamp(32px, 5vw, 64px) var(--margin) 32px; }
+  .head .lead { align-self: end; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .item { padding: 20px 0; border-bottom: 1px solid var(--hair); align-items: start; row-gap: 8px; }
+  .item:hover { background: var(--tint); }
+  .item:hover .h2, .item:hover .big { color: var(--signal); }
+  .code { display: flex; flex-direction: column; gap: 6px; }
+  .text { font-size: 19px; line-height: 1.35; }
+  .n { display: flex; flex-direction: column; align-items: flex-end; }
+  .big { font-size: 48px; font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
+  @media (max-width: 899px) { .n { align-items: flex-start; flex-direction: row; gap: 8px; align-items: baseline; } }
+</style>

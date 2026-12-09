@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib';
+---
+<Base title="Not found">
+  <section class="wrap" style="padding: 80px var(--margin) 120px">
+    <h1 class="display">404<span style="color:var(--signal)">.</span></h1>
+    <p class="lead">This page does not exist. Try the <a href={url('log/')} style="text-decoration:underline">log</a> or <a href={url()} style="text-decoration:underline">index</a>.</p>
+  </section>
+</Base>

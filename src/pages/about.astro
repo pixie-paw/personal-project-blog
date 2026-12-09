@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import { phases } from '../data/phases';
+import { site } from '../data/site';
+import { url } from '../lib';
+
+const sections = [
+  { n: '01', id: 'brief', title: 'The brief', body: '[Placeholder: the briefing in your own words. Who set it, what they ask for, the target audience and the constraints.]', olr: ['OLR01-I-1'] },
+  { n: '02', id: 'problem', title: 'Problem & insight', body: '[Placeholder: the problem you found through data and analysis, and the insight your concept is built on.]', olr: ['OLR01-I-1', 'OLR05-I-1'] },
+  { n: '03', id: 'concept', title: 'Concept', body: '[Placeholder: the concept in one paragraph, and why it is distinctive.]', olr: ['OLR01-I-1'] },
+  { n: '04', id: 'method', title: 'Method & planning', body: '[Placeholder: the methodology per phase (for example double diamond, design sprints or Lean UX), with a planning or timeline. Mention where you questioned or changed the method.]', olr: ['OLR02-I-1', 'OLR07-I-2'] },
+  { n: '05', id: 'pdp', title: 'Personal development plan', body: '[Placeholder: what you want to learn in this module, which trends, technology or people in the international field you follow, and how that feeds into your goals.]', olr: ['OLR07-I-1'] },
+  { n: '06', id: 'result', title: 'Result', body: '[Placeholder: the final outcome, with a link to the live prototype or video, and key visuals.]', olr: ['OLR03-I-3', 'OLR06-I-1'] },
+  { n: '07', id: 'reflection', title: 'Final reflection', body: '[Placeholder: a critical look back. What works, what does not, what you would do differently and what you learned.]', olr: ['OLR10-I-1'] },
+];
+---
+<Base title="About" description="The short version: brief, concept, method, development plan and result.">
+  <section class="wrap head">
+    <div class="grid">
+      <h1 class="h1 span-6">About this<br />project</h1>
+      <p class="span-6 lead muted">The short version. Read this first for the overview, then follow the links into the log for the full process.</p>
+    </div>
+  </section>
+  <section class="wrap">
+    <hr class="rule" />
+    <div class="grid toc-wrap">
+      <nav class="span-3 toc" aria-label="On this page">
+        <p class="label muted">On this page</p>
+        <ol>{sections.map((s) => <li><a href={`#${s.id}`}><span class="label muted">{s.n}</span> {s.title}</a></li>)}</ol>
+      </nav>
+      <div class="span-8 start-5">
+        {sections.map((s) => (
+          <section id={s.id} class="block">
+            <p class="label muted">{s.n}</p>
+            <h2 class="h2">{s.title}</h2>
+            <p class="body muted">{s.body}</p>
+            <div class="tags">{s.olr.map((c) => <a class="tag" href={url(`outcomes/${c.toLowerCase()}/`)}>{c}</a>)}</div>
+          </section>
+        ))}
+        <section id="phases" class="block">
+          <p class="label muted">Appendix</p>
+          <h2 class="h2">Phases used in the log</h2>
+          <dl class="phase-list">
+            {phases.map((p) => <><dt><a href={url(`log/?phase=${p.id}`)}><span class="label">{p.n}</span> {p.label}</a></dt><dd class="muted">{p.text}</dd></>)}
+          </dl>
+        </section>
+        <section id="colophon" class="block">
+          <p class="label muted">Colophon</p>
+          <p class="muted">{site.author} · {site.programme} · {site.year}. Built with Astro. Set in Inter Tight and JetBrains Mono.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+  <div class="section"></div>
+</Base>
+
+<style>
+  .head { padding: clamp(32px, 5vw, 64px) var(--margin) 32px; }
+  .head .lead { align-self: end; }
+  .toc-wrap { padding-top: 24px; }
+  .toc ol { list-style: none; padding: 0; margin: 8px 0 0; position: sticky; top: 96px; display: grid; gap: 6px; }
+  .block { padding: 0 0 40px; margin-bottom: 24px; border-bottom: 1px solid var(--hair); scroll-margin-top: 96px; }
+  .block p { margin: 0 0 8px; }
+  .block .h2 { margin-bottom: 12px; }
+  .body { max-width: 62ch; font-size: 18px; margin-bottom: 16px !important; }
+  .phase-list { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
+  .phase-list dd { margin: 0; }
+  @media (max-width: 899px) { .toc { display: none; } }
+</style>

@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import EntryTable from '../../components/EntryTable.astro';
+import { outcomes, slugOf } from '../../data/outcomes';
+import { getEntries, url } from '../../lib';
+
+export function getStaticPaths() {
+  return outcomes.map((o, i) => ({ params: { code: slugOf(o.code) }, props: { o, prev: outcomes[i - 1], next: outcomes[i + 1] } }));
+}
+const { o, prev, next } = Astro.props;
+const entries = (await getEntries()).filter((e) => e.data.outcomes.includes(o.code));
+---
+<Base title={o.code} description={o.text}>
+  <section class="wrap head">
+    <div class="grid">
+      <p class="span-12 label crumbs"><a href={url('outcomes/')}>Outcomes</a> / {o.group}</p>
+      <h1 class="display span-12">{o.code}</h1>
+      <p class="lead span-8">{o.text}</p>
+    </div>
+  </section>
+  <section class="wrap">
+    <hr class="rule" />
+    <div class="grid how">
+      <h2 class="label span-3">How I show this</h2>
+      <p class="span-8 start-5 muted">[Placeholder: one or two sentences on how this outcome shows up in the project and which entries are the strongest evidence. Write this at the end of the project.]</p>
+    </div>
+    <hr class="rule" />
+    <div class="section-head"><h2 class="label">Evidence · {entries.length} {entries.length === 1 ? 'entry' : 'entries'}</h2><a class="label" href={url(`log/?outcome=${o.code}`)}>Open in log →</a></div>
+    {entries.length ? <EntryTable entries={entries} /> : <p class="muted">No entries tagged yet.</p>}
+    <nav class="pager label" aria-label="Other outcomes">
+      <span>{prev && <a href={url(`outcomes/${slugOf(prev.code)}/`)}>← {prev.code}</a>}</span>
+      <span>{next && <a href={url(`outcomes/${slugOf(next.code)}/`)}>{next.code} →</a>}</span>
+    </nav>
+  </section>
+</Base>
+
+<style>
+  .head { padding: clamp(32px, 5vw, 64px) var(--margin) 40px; }
+  .head .grid { row-gap: 20px; }
+  .crumbs { margin: 0; }
+  .display { font-size: clamp(48px, 9vw, 140px); }
+  .how { padding: 16px 0 40px; }
+  .how p { margin: 0; }
+  .pager { display: flex; justify-content: space-between; padding: 32px 0 80px; }
+</style>

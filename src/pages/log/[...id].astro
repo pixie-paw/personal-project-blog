@@ -1,0 +1,78 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { phases } from '../../data/phases';
+import { outcomes, slugOf } from '../../data/outcomes';
+import { getEntries, url, pad } from '../../lib';
+
+export async function getStaticPaths() {
+  const entries = await getEntries();
+  return entries.map((entry, i) => ({
+    params: { id: entry.id },
+    props: { entry, prev: entries[i - 1], next: entries[i + 1] },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const phase = phases.find((p) => p.id === d.phase)!;
+---
+<Base title={d.title} description={d.summary}>
+  <article class="wrap">
+    <header class="grid post-head">
+      <p class="span-12 label crumbs"><a href={url('log/')}>Log</a> / <a href={url(`log/?phase=${phase.id}`)}>{phase.label}</a> / W{pad(d.week)}</p>
+      <h1 class="h1 span-9">{d.title}</h1>
+      <p class="lead span-8 summary">{d.summary}</p>
+    </header>
+    <hr class="rule" />
+    <div class="grid body">
+      <aside class="span-3 meta">
+        <dl>
+          <dt class="label muted">Week</dt><dd>W{pad(d.week)}{d.date && <span class="muted"> · {d.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}</dd>
+          <dt class="label muted">Phase</dt><dd><a href={url(`log/?phase=${phase.id}`)}>{phase.n} {phase.label}</a></dd>
+          <dt class="label muted">Kind</dt><dd><a href={url(`log/?kind=${encodeURIComponent(d.kind)}`)}>{d.kind}</a></dd>
+          <dt class="label muted">Learning outcomes</dt>
+          <dd>
+            <ul class="olr">
+              {d.outcomes.map((code) => {
+                const o = outcomes.find((x) => x.code === code)!;
+                return <li><a href={url(`outcomes/${slugOf(code)}/`)}><span class="tag tag--fill">{code}</span><span class="olr-text">{o.text}</span></a></li>;
+              })}
+            </ul>
+          </dd>
+        </dl>
+      </aside>
+      <div class="span-8 start-5 prose">
+        {d.placeholder && <p class="placeholder-note">Placeholder entry. The structure and outcome tags are set; the content follows when the project starts.</p>}
+        <Content />
+      </div>
+    </div>
+    <nav class="grid pager" aria-label="Previous and next entry">
+      <div class="span-6">{prev && <a href={url(`log/${prev.id}/`)}><span class="label muted">← Previous · W{pad(prev.data.week)}</span><span class="h2">{prev.data.title}</span></a>}</div>
+      <div class="span-6 right">{next && <a href={url(`log/${next.id}/`)}><span class="label muted">Next · W{pad(next.data.week)} →</span><span class="h2">{next.data.title}</span></a>}</div>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .post-head { padding: clamp(32px, 5vw, 64px) 0 32px; row-gap: 20px; }
+  .crumbs { margin: 0; }
+  .summary { color: var(--muted); }
+  .body { padding: 32px 0 64px; }
+  .meta dl { margin: 0; position: sticky; top: 96px; }
+  .meta dt { margin-top: 18px; }
+  .meta dt:first-child { margin-top: 0; }
+  .meta dd { margin: 4px 0 0; }
+  .olr { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+  .olr a { display: grid; gap: 6px; }
+  .olr-text { font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .olr a:hover .olr-text { color: var(--signal); }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  @media (max-width: 899px) { .meta { margin-bottom: 32px; } .meta dl { position: static; } }
+  .pager { border-top: 2px solid var(--rule); padding: 20px 0 64px; row-gap: 24px; }
+  .pager a { display: flex; flex-direction: column; gap: 8px; }
+  .pager a:hover .h2 { color: var(--signal); }
+  .right { text-align: right; }
+  .right a { align-items: flex-end; }
+</style>

@@ -1,0 +1,56 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { phases } from '../data/phases';
+import { url, pad } from '../lib';
+import { slugOf } from '../data/outcomes';
+
+interface Props { entries: CollectionEntry<'log'>[]; filterable?: boolean }
+const { entries, filterable = false } = Astro.props;
+const phaseOf = (id: string) => phases.find((p) => p.id === id)!;
+---
+<table class="index">
+  <thead>
+    <tr class="label muted">
+      <th style="width:7%">Wk</th>
+      <th>Entry</th>
+      <th class="hide-sm" style="width:14%">Phase</th>
+      <th class="hide-sm" style="width:12%">Kind</th>
+      <th class="hide-sm" style="width:24%">Outcomes</th>
+    </tr>
+  </thead>
+  <tbody>
+    {entries.map((e) => (
+      <tr
+        class="row"
+        data-href={url(`log/${e.id}/`)}
+        data-phase={e.data.phase}
+        data-kind={e.data.kind}
+        data-outcomes={e.data.outcomes.join(' ')}
+        data-text={`${e.data.title} ${e.data.summary} ${e.data.outcomes.join(' ')} ${e.data.kind} ${e.data.phase}`.toLowerCase()}
+      >
+        <td class="label">W{pad(e.data.week)}</td>
+        <td>
+          <a class="row-title" href={url(`log/${e.id}/`)}>{e.data.title}</a>
+          <div class="row-summary">{e.data.summary}</div>
+        </td>
+        <td class="hide-sm label">{phaseOf(e.data.phase).n} {phaseOf(e.data.phase).label}</td>
+        <td class="hide-sm label muted">{e.data.kind}</td>
+        <td class="hide-sm">
+          <div class="tags">
+            {e.data.outcomes.map((o) => <a class="tag" href={url(`outcomes/${slugOf(o)}/`)}>{o}</a>)}
+          </div>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+{filterable && <p class="label muted empty" hidden>No entries match these filters.</p>}
+<script>
+  // Whole row is clickable, but tag links inside keep working.
+  document.querySelectorAll<HTMLTableRowElement>('tr.row').forEach((tr) => {
+    tr.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) return;
+      location.href = tr.dataset.href!;
+    });
+  });
+</script>

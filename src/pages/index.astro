@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+import EntryTable from '../components/EntryTable.astro';
+import { phases, currentPhase } from '../data/phases';
+import { outcomes, slugOf } from '../data/outcomes';
+import { getEntries, url } from '../lib';
+
+const entries = await getEntries();
+const latest = [...entries].reverse().slice(0, 5);
+const count = (phase: string, code?: string) =>
+  entries.filter((e) => e.data.phase === phase && (!code || e.data.outcomes.includes(code as any))).length;
+const total = (code: string) => entries.filter((e) => e.data.outcomes.includes(code as any)).length;
+---
+<Base>
+  <section class="wrap hero">
+    <div class="grid">
+      <h1 class="display span-8">Process<br />Log<span class="signal">.</span></h1>
+      <div class="span-4 hero-side">
+        <p class="label muted">Project</p>
+        <p class="lead">[Project title — to be decided]</p>
+        <p class="muted">A public record of the research, concepts, iterations, tests and decisions behind this project. Every entry is tagged by phase and by learning outcome, so you can read it in order or jump straight to the evidence.</p>
+        <p class="label">Now in phase <span class="dot"></span> {phases.find((p) => p.id === currentPhase)!.label}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="phases-h">
+    <hr class="rule" />
+    <div class="section-head"><h2 id="phases-h" class="label">Phases</h2><a class="label" href={url('log/')}>All entries →</a></div>
+    <ol class="phases">
+      {phases.map((p) => (
+        <li class:list={['phase', { current: p.id === currentPhase }]}>
+          <a href={url(`log/?phase=${p.id}`)}>
+            <span class="phase-n">{p.n}</span>
+            <span class="h2">{p.label}</span>
+            <span class="phase-text muted">{p.text}</span>
+            <span class="label">{count(p.id)} {count(p.id) === 1 ? 'entry' : 'entries'}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="wrap section" aria-labelledby="ways-h">
+    <hr class="rule" />
+    <div class="section-head"><h2 id="ways-h" class="label">Three ways to read this blog</h2></div>
+    <div class="grid ways">
+      <a class="span-4 way" href={url('log/')}>
+        <span class="label muted">A — Chronological</span>
+        <span class="h2">Read the log week by week →</span>
+        <span class="muted">Every entry in order, with search and filters.</span>
+      </a>
+      <a class="span-4 way" href={url('outcomes/')}>
+        <span class="label muted">B — By learning outcome</span>
+        <span class="h2">See the evidence per outcome →</span>
+        <span class="muted">OLR01 to OLR10, each with the entries that prove it.</span>
+      </a>
+      <a class="span-4 way" href={url('about/')}>
+        <span class="label muted">C — Overview</span>
+        <span class="h2">Brief, method and result →</span>
+        <span class="muted">The short version: what, why, how and where it ended up.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="latest-h">
+    <hr class="rule" />
+    <div class="section-head"><h2 id="latest-h" class="label">Latest entries</h2><a class="label" href={url('log/')}>Full log →</a></div>
+    <EntryTable entries={latest} />
+  </section>
+
+  <section class="wrap section" aria-labelledby="matrix-h">
+    <hr class="rule" />
+    <div class="section-head">
+      <h2 id="matrix-h" class="label">Outcome × phase matrix</h2>
+      <span class="label muted">Number of entries. Click a cell to open them.</span>
+    </div>
+    <div class="matrix-scroll">
+      <table class="matrix">
+        <thead>
+          <tr class="label muted">
+            <th>Outcome</th>
+            {phases.map((p) => <th class="c">{p.n} {p.label}</th>)}
+            <th class="c">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {outcomes.map((o) => (
+            <tr>
+              <th scope="row">
+                <a href={url(`outcomes/${slugOf(o.code)}/`)}>
+                  <span class="label">{o.code}</span>
+                  <span class="m-text">{o.text}</span>
+                </a>
+              </th>
+              {phases.map((p) => {
+                const n = count(p.id, o.code);
+                return (
+                  <td class="c">
+                    {n > 0 ? <a class="cell on" href={url(`log/?phase=${p.id}&outcome=${o.code}`)} title={`${n} in ${p.label}`}>{n}</a> : <span class="cell">·</span>}
+                  </td>
+                );
+              })}
+              <td class="c label">{total(o.code)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-top: clamp(32px, 6vw, 80px); padding-bottom: clamp(40px, 6vw, 80px); }
+  .signal { color: var(--signal); }
+  .hero-side { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+  .hero-side p { margin: 0; }
+  @media (max-width: 899px) { .hero-side { margin-top: 32px; } }
+
+  .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gutter); }
+  .phase a { display: flex; flex-direction: column; gap: 10px; padding: 16px 0 24px; border-top: 1px solid var(--hair); height: 100%; }
+  .phase.current a { border-top: 6px solid var(--signal); padding-top: 11px; }
+  .phase a:hover .h2 { color: var(--signal); }
+  .phase-n { font-size: 48px; font-weight: 300; letter-spacing: -0.04em; line-height: 1; }
+  .phase-text { font-size: 15px; flex: 1; }
+  @media (max-width: 899px) { .phases { grid-template-columns: 1fr 1fr; } }
+
+  .way { display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--tint); min-height: 200px; margin-bottom: var(--gutter); }
+  .way:hover { background: var(--ink); color: var(--paper); }
+  .way:hover .muted { color: #bdbdbd; }
+
+  .matrix-scroll { overflow-x: auto; }
+  .matrix { width: 100%; border-collapse: collapse; min-width: 760px; }
+  .matrix th, .matrix td { border-bottom: 1px solid var(--hair); padding: 10px 8px 10px 0; text-align: left; font-weight: 400; vertical-align: middle; }
+  .matrix thead th { border-bottom: 2px solid var(--rule); }
+  .matrix th[scope='row'] a { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: baseline; }
+  .m-text { font-size: 14px; color: var(--muted); line-height: 1.35; }
+  .matrix th[scope='row'] a:hover .m-text { color: var(--signal); }
+  .matrix .c { text-align: center; width: 10%; }
+  .cell { display: inline-grid; place-items: center; width: 28px; height: 28px; font-family: var(--mono); font-size: 12px; color: var(--hair); }
+  .cell.on { background: var(--ink); color: var(--paper); }
+  .cell.on:hover { background: var(--signal); color: var(--paper); }
+</style>
