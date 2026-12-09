@@ -4,6 +4,7 @@ import EntryTable from '../components/EntryTable.astro';
 import { phases, currentPhase } from '../data/phases';
 import { outcomes, slugOf } from '../data/outcomes';
 import { getEntries, url } from '../lib';
+import { site } from '../data/site';
 
 const entries = await getEntries();
 const latest = [...entries].reverse().slice(0, 5);
@@ -17,7 +18,8 @@ const total = (code: string) => entries.filter((e) => e.data.outcomes.includes(c
       <h1 class="display span-8">Process<br />Log<span class="signal">.</span></h1>
       <div class="span-4 hero-side">
         <p class="label muted">Project</p>
-        <p class="lead">[Project title — to be decided]</p>
+        <p class="lead">{site.project}</p>
+        <p>{site.projectLine}</p>
         <p class="muted">A public record of the research, concepts, iterations, tests and decisions behind this project. Every entry is tagged by phase and by learning outcome, so you can read it in order or jump straight to the evidence.</p>
         <p class="label">Now in phase <span class="dot"></span> {phases.find((p) => p.id === currentPhase)!.label}</p>
       </div>
